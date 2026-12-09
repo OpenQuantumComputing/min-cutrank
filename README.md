@@ -1,33 +1,85 @@
-# min-cutrank 
-This repo contains a scalable metaheuristic for finding graph bipartitions with minimal cut rank, a key metric for distributed measurement-based quantum computing. The implementation combines matrix-based cut-rank evaluations with swap heuristics and simulated annealing to balance optimality and runtime on both grid and sparse topologies. Benchmarks and testing utilities demonstrate how the approach scales across graph families and highlight practical trade-offs when tuning annealing schedules. For more details, see the [paper](./Effective%20Partitioning%20for%20Distributed%20Measurement-Based%20Quantum%20Computing.pdf).
+# min-cutrank
+This repo contains a scalable metaheuristic for finding graph partitions with minimal cut-rank, a key metric for distributed measurement-based quantum computing. The original algorithm targets bipartitions; the core cut-rank machinery now also handles multipartitions, where the nodes are split into two or more subsets. The implementation combines matrix-based cut-rank evaluations with swap heuristics and simulated annealing to balance optimality and runtime on both grid and sparse topologies. Benchmarks and testing utilities demonstrate how the approach scales across graph families and highlight practical trade-offs when tuning annealing schedules. For more details on the bipartition case, see the [paper](./Effective%20Partitioning%20for%20Distributed%20Measurement-Based%20Quantum%20Computing.pdf).
 
-## Graph partitioning algorithm for minizing cut-rank by matrix investigations
+## Cut-rank of a multipartition
 
-- The core object for calculating cut-ranks is GraphPartition from graph_partition.py. The constructor takes two arguments:
-  - The adjacency matrix, as a list of lists of int, like [[0, 1, 0, 0], [1, 0, 1, 0], [0, 1, 0, 1], [0, 0, 1, 0]]
-  - The initial partition of the nodes, as a list of booleans where elemnet n is True iff node n belongs to partition set 1, like [True, False, False, True]
-- Use 'single_swap_cut_rank' from swap_rank_calculator.py to find the cut-rank of one single swap of a specific row and a specific column node. It has time complexity O(n).
-- Use 'row_swap_cut_rank' from swap_rank_calculator.py to find the cut-ranks for all swapping combinations of a specific row and any column. It has time complexity O(n^2), but should be faster than doing 'single_swap_cut_rank' for all swaps.
-- Use 'all_swap_cut_rank' from swap_rank_calculator.py to find the cut_ranks for all swapping combinations of any row and any column. It has time complexity O(n^2).
-- Use the 'apply_swap' method on a GraphPartition object to apply a swap and update all necessary matrices for further swap cut-rank calculations. It should have time complexity O(n^2).
+Let `A` be the adjacency matrix of the graph, and let the partition consist of the subsets `S_0, S_1, ..., S_{k-1}` (k ≥ 2). The cut-rank of the partition is the sum, over all pairs of subsets, of the rank over GF(2) of the adjacency sub-matrix between them:
+
+```
+cut_rank = sum over i < j of rank(A[S_i, S_j])
+```
+
+For a bipartition (k = 2) this is the usual cut-rank, `rank(A[S_0, S_1])`. The subsets do not need to cover the whole graph: a node can be left out of every subset, and then it contributes nothing to the cut-rank.
+
+## Graph partitioning algorithm for minimizing cut-rank by matrix investigations
+
+All modules live in the `min_cutrank` package under `src/`.
+
+### Graph
+
+`Graph` (graph.py) holds the graph. Its constructor takes the adjacency matrix as a list of lists of int, like `[[0, 1, 0, 0], [1, 0, 1, 0], [0, 1, 0, 1], [0, 0, 1, 0]]`. The static helpers `Graph.grid_graph(rows, columns)` and `Graph.random_graph(nodes, edge_probability)` build grid and random graphs.
+
+### GraphPartition
+
+`GraphPartition` (graph_partition.py) is the core object for calculating cut-ranks. Its constructor takes the `Graph` and the subsets of the partition, given as a list of at least two disjoint lists of node indices: `[[0, 3], [1, 2]]` is a bipartition, and `[[0, 1], [2], [4, 5]]` is a three-part partition that leaves node 3 out.
+
+The current cut-rank is available as `cut_rank`. The `subsets` member holds the nodes of each subset, and `subset_index` gives, for each node, the index of its subset, or -1 if the node is in no subset. Partition state can be duplicated with `clone()` or copied from another partition of the same graph with `copy(other)`.
+
+For bipartitions, `GraphPartition.fromFlags(graph, subset1_flags, subset2_flags=None)` builds the partition from boolean flags, where element n is True iff node n belongs to that subset. If `subset2_flags` is omitted, the second subset is all nodes not in the first.
+
+### SubMatrix
+
+Internally, a `GraphPartition` keeps one `SubMatrix` (sub_matrix.py) for each pair of subsets `i < j`. A `SubMatrix` maintains the rank of `A[S_i, S_j]` together with an invertible base sub-matrix and the derived matrices used by the swap cut-rank formulas.
+
+A swap between subsets `S_a` and `S_b` only changes the sub-matrices that involve `S_a` or `S_b`, so with k subsets each swap evaluation or update touches 2k - 3 of the k(k-1)/2 sub-matrices.
+
+### Evaluating and applying swaps
+
+swap_rank_calculator.py evaluates swaps of two nodes from different subsets, or of a node in a subset and a node outside all subsets, without applying them:
+
+| Function | Result | Time complexity |
+|---|---|---|
+| `single_swap_cut_rank_delta(partition, node1, node2)` | Change in cut-rank from swapping two nodes | O(n) per affected sub-matrix |
+| `one_to_many_swap_cut_ranks(partition, node, nodes_to_swap, ranks)` | Cut-ranks for swapping one node with each of a set of nodes that all lie in one subset | O(n^2) |
+| `all_swap_cut_ranks(partition, nodes1, nodes2, ranks)` | Cut-ranks for all swaps between two sets of nodes, each lying in a single subset | O(n^2) |
+
+`one_to_many_swap_cut_ranks` is faster than calling `single_swap_cut_rank_delta` for every swap.
+
+To apply a swap, call the `apply_swap(node1, node2)` method on the `GraphPartition`. It updates `cut_rank`, the subsets and all affected sub-matrices so that further swap cut-ranks can be calculated, with time complexity O(n^2) per affected sub-matrix.
+
+### Building starting partitions
+
+partition_builder.py has helpers for random starting partitions. `random_partition(graph, portions)` splits a random permutation of the nodes into subsets whose sizes are the given portions of the node count, like `[0.25, 0.25, 0.5]`; if the portions sum to less than 1, the remaining nodes are left out of the partition. `random_bipartition(graph, portion1, portion2=None)` is the two-subset special case.
 
 ## Annealing algorithm
 
-- Use the method 'cut_rank_annealing_row_formula' from cut_rank_annealing.py to run the annealing algorithm using matrix investigations for the cut-ranks.
+- Use `cut_rank_annealing_row_formula` from cut_rank_annealing.py to run the annealing algorithm using matrix investigations for the cut-ranks.
+- `cut_rank_annealing_direct` runs the same annealing scheme but recomputes each cut-rank by Gaussian elimination; it serves as a reference for timing and correctness.
+
+Both annealing functions currently work on bipartitions only: they raise an exception if the partition does not have exactly two subsets. Multipartitions are supported by the cut-rank calculations and swap updates above, but not yet by the annealing loop.
 
 ## Programs related to cut-rank calculations (see each file for more information)
 
+The programs are modules in the `min_cutrank` package. Run them from the `src` folder, for example:
+
+```
+cd src
+python -m min_cutrank.test_annealing -g g5x6 -m gauss,formula
+```
+
 ### Testing
 
+- unittest_cut_rank.py: Unit tests checking that the swap cut-rank formulas agree with direct Gaussian elimination, for bipartitions, partial partitions (nodes left out) and partitions with three subsets. Run with `python -m unittest min_cutrank.unittest_cut_rank`.
+- unittest_annealing.py: Smoke tests that run each of the programs below with small inputs. Run with `python -m unittest min_cutrank.unittest_annealing`.
 - test_cut_rank.py: Test program for verifying the swap cut-rank formulas and for validating the variables in the GraphPartition object.
 - test_annealing.py: Test program for the annealing algorithm.
 
 ### Collecting computational results
 
 - compare_grid_annealing.py: Program collecting time measures on the two grid annealing algorithms on NxN grids for a range of N.
-- grid_annealing_success.py: Program testing how successful the annealing algorithgm is on NxN grids for a range of N.
-- sparse_annealing.py:  Program testing the annealing algorithgm on random sparse graphs of N nodes and c/N probability for each edge for given input constant c
+- grid_annealing_success.py: Program testing how successful the annealing algorithm is on NxN grids for a range of N.
+- sparse_annealing.py: Program testing the annealing algorithm on random sparse graphs of N nodes and c/N probability for each edge for given input constant c.
 
 ## Results
 
-See results\overview.txt for details
+See [results/overview.txt](./results/overview.txt) for details.

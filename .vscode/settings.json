@@ -2,7 +2,7 @@
     "python.testing.unittestArgs": [
         "-v",
         "-s",
-        "./src",
+        "./src/min_cutrank",
         "-p",
         "unittest_*.py"
     ],

@@ -3,7 +3,7 @@ import sys
 import random
 from min_cutrank.partition_builder import random_partition
 from min_cutrank.graph_partition import GraphPartition
-from min_cutrank.test_tools import CutRankCalculatorComparer, graph_from_description, rank_collector_from_name
+from min_cutrank.test_tools import CutRankCalculatorComparer, graph_from_description
 
 class TestCutRankCalculation(unittest.TestCase):
     """Tests for verifying that different cut-rank calculation methods give the same results."""
@@ -65,8 +65,7 @@ class TestCutRankCalculation(unittest.TestCase):
 def verify_random_swaps(partition : GraphPartition, rank_calculation_methods: list[str], iterations: int) -> None:
     """Runs random swaps on the partition and verifies that the cut-rank calculated by different methods match."""
 
-    rank_collectors = [rank_collector_from_name(method_name, partition) for method_name in rank_calculation_methods]
-    rank_comparer = CutRankCalculatorComparer(partition)
+    rank_comparer = CutRankCalculatorComparer(partition, rank_calculation_methods)
     cut_rank = partition.cut_rank
     report(partition, "Initial")
 
@@ -77,18 +76,14 @@ def verify_random_swaps(partition : GraphPartition, rank_calculation_methods: li
             subset1 = random.choice(partition.subsets)[:]
             subset2 = random.choice(partition.subsets)[:]
         
-        rank_comparer.reset(subset1, subset2)
-        for coll in rank_collectors:
-            rank_comparer.calculate_and_compare(coll, log=False)
-        if rank_comparer.is_reset():
-            raise Exception("No ranks have been calculated")
+        cut_ranks = rank_comparer.calculate(subset1, subset2, log=False)
 
         node1 = random.choice(subset1)
         node2 = random.choice(subset2)
 
         print(f"Swapping node {node1} and node {node2}")
         partition.apply_swap(node1, node2)
-        cut_rank = rank_comparer.first_cut_ranks[node1][node2]
+        cut_rank = cut_ranks[node1][node2]
         print(f"New cut-rank is {cut_rank}")
         if cut_rank != partition.cut_rank:
             raise Exception("Unexpected rank after swap")
@@ -99,8 +94,7 @@ def verify_random_swaps(partition : GraphPartition, rank_calculation_methods: li
 def verify_random_replaces(partition : GraphPartition, rank_calculation_methods: list[str], iterations: int, target : str) -> None:
     """Runs random replaces in the partition's rows or columns and verifies that the cut-rank calculated by different methods match."""
 
-    rank_collectors = [rank_collector_from_name(method_name, partition) for method_name in rank_calculation_methods]
-    rank_comparer = CutRankCalculatorComparer(partition)
+    rank_comparer = CutRankCalculatorComparer(partition, rank_calculation_methods)
     cut_rank = partition.cut_rank
     report(partition, "Initial")
 
@@ -116,11 +110,7 @@ def verify_random_replaces(partition : GraphPartition, rank_calculation_methods:
         else:
             raise Exception(f"Unknown replace target: '{target}'")
         
-        rank_comparer.reset(rows, columns)
-        for coll in rank_collectors:
-            rank_comparer.calculate_and_compare(coll, log=False)
-        if rank_comparer.is_reset():
-            raise Exception("No ranks have been calculated")
+        cut_ranks = rank_comparer.calculate(rows, columns, log=False)
 
         row = random.choice(rows)
         column = random.choice(columns)
@@ -130,7 +120,7 @@ def verify_random_replaces(partition : GraphPartition, rank_calculation_methods:
             print(f"Replacing column {column} with unused node {row}")
 
         partition.apply_swap(row, column)
-        cut_rank = rank_comparer.first_cut_ranks[row][column]
+        cut_rank = cut_ranks[row][column]
         print(f"New cut-rank is {cut_rank}")
         if cut_rank != partition.cut_rank:
             raise Exception("Unexpected rank after swap")

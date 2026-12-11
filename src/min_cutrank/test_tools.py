@@ -326,96 +326,91 @@ class ApplySwapRankCollector(RankCollector):
             raise Exception("Not a full rank matrix")
 
 class CutRankCalculatorComparer:
+    """Calculates swap cut-ranks with several methods and verifies that they agree.
+
+    The first method's result is sanity checked against the partition's current cut-rank,
+    and every following method's result must match it exactly."""
 
     partition : GraphPartition
-    """The partition for which to calculate cut rank deltas."""
+    """The partition for which to calculate cut-ranks."""
 
-    nodes1: list[int]
-    """The first subset of nodes to calculate for."""
+    collectors : list[RankCollector]
+    """The cut-rank calculation methods to compare. The first one is the reference."""
 
-    nodes2: list[int]
-    """The second subset of nodes to calculate for."""
+    cut_ranks : list[list[int]]
+    """The cut-ranks calculated by the first method in the last call to calculate."""
 
-    first_cut_ranks : list[list[int]]
-    """The cut-ranks calculated in the first calculation pass."""
+    _other_cut_ranks : list[list[int]]
+    """Buffer for the cut-ranks calculated by the other methods."""
 
-    second_cut_ranks : list[list[int]]
-    """The cut-ranks calculated in the second calculation pass."""
-
-    first_calculations_name : str | None
-    """The name of the first cut-rank calculation method used."""
-
-    def __init__(self, partition : GraphPartition):
+    def __init__(self, partition : GraphPartition, method_names : list[str]):
+        if len(method_names) == 0:
+            raise Exception("No cut-rank calculation methods given")
         self.partition = partition
-        self.first_cut_ranks = create_zero_matrix(partition.graph.nmb_nodes, partition.graph.nmb_nodes)
-        self.second_cut_ranks = create_zero_matrix(partition.graph.nmb_nodes, partition.graph.nmb_nodes)
+        self.collectors = [rank_collector_from_name(name, partition) for name in method_names]
+        nmb_nodes = partition.graph.nmb_nodes
+        self.cut_ranks = create_zero_matrix(nmb_nodes, nmb_nodes)
+        self._other_cut_ranks = create_zero_matrix(nmb_nodes, nmb_nodes)
 
-    def reset(self, nodes1: list[int], nodes2: list[int]) -> None:
-        self.first_calculations_name = None
-        self.nodes1 = nodes1
-        self.nodes2 = nodes2
+    def calculate(self, nodes1 : list[int], nodes2 : list[int], log : bool = True) -> list[list[int]]:
+        """Calculates the cut-ranks after swapping each node in nodes1 with each node in nodes2,
+        using all methods, and verifies that they agree. Returns the cut-rank matrix (also in cut_ranks)."""
 
-    def is_reset(self) -> bool:
-        return self.first_calculations_name == None
+        reference = self.collectors[0]
+        self._collect(reference, self.cut_ranks, nodes1, nodes2, log)
+        self._validate(nodes1, nodes2)
 
-    def calculate_and_compare(self, collector : RankCollector, log: bool = True) -> None:
+        for collector in self.collectors[1:]:
+            self._collect(collector, self._other_cut_ranks, nodes1, nodes2, log)
+            self._compare(reference.name(), collector.name())
 
-        name = collector.name()
-        is_first = self.is_reset()
-        if is_first:
-            set_common_matrix_value(-1, self.first_cut_ranks, self.partition.graph.nodes, self.partition.graph.nodes)
-            self.first_calculations_name = name
-            start = time.time()
-            collector.collect_ranks(self.first_cut_ranks, self.nodes1, self.nodes2)
-            end = time.time()
-        else:
-            set_common_matrix_value(-1, self.second_cut_ranks, self.partition.graph.nodes, self.partition.graph.nodes)
-            start = time.time()
-            collector.collect_ranks(self.second_cut_ranks, self.nodes1, self.nodes2)
-            end = time.time()
+        return self.cut_ranks
 
+    def _collect(self, collector : RankCollector, cut_ranks : list[list[int]], nodes1 : list[int], nodes2 : list[int], log : bool) -> None:
+        nodes = self.partition.graph.nodes
+        set_common_matrix_value(-1, cut_ranks, nodes, nodes)
+        start = time.time()
+        collector.collect_ranks(cut_ranks, nodes1, nodes2)
+        end = time.time()
         if log:
-            print(f"Cut rank method '{name}' executed in {end - start} sec")
+            print(f"Cut rank method '{collector.name()}' executed in {end - start} sec")
 
-        if is_first:
-            p_rank = self.partition.cut_rank
-            max_rank = sum(min(len(m.rows), len(m.columns)) for m in self.partition.matrix_list)
-            # The rank of the matrix containing the row and column can change by up to 2.
-            # Each of the other 2*(n-2) matrices that contain either the row or the column can change rank by up to 1.
-            max_change = 2 + 2 * (len(self.partition.subsets) - 2)
-            for node1 in self.nodes1:
-                for node2 in self.nodes2:
-                    rank = self.first_cut_ranks[node1][node2]
-                    if rank < 0 or rank > max_rank:
-                        print(f"Cut-rank for position ({node1},{node2}) is {rank}, outside allowed range of [0,{max_rank}]")
-                        raise Exception("Cut-rank outside allowed range")
-                    if rank < p_rank - max_change or rank > p_rank + max_change:
-                        print(f"Cut-rank for position ({node1},{node2}) is {rank}, too far from current cut-rank {p_rank}")
-                        raise Exception("New cut-rank too far from current cut-rank")
-                for node2 in self.nodes1:
-                    rank = self.first_cut_ranks[node1][node2]
+    def _validate(self, nodes1 : list[int], nodes2 : list[int]) -> None:
+        """Checks that the reference cut-ranks are plausible, and only set in nodes1 x nodes2."""
+
+        p_rank = self.partition.cut_rank
+        max_rank = sum(min(len(m.rows), len(m.columns)) for m in self.partition.matrix_list)
+        # The rank of the matrix containing the row and column can change by up to 2.
+        # Each of the other 2*(n-2) matrices that contain either the row or the column can change rank by up to 1.
+        max_change = 2 + 2 * (len(self.partition.subsets) - 2)
+
+        for node1 in nodes1:
+            for node2 in nodes2:
+                rank = self.cut_ranks[node1][node2]
+                if rank < 0 or rank > max_rank:
+                    print(f"Cut-rank for position ({node1},{node2}) is {rank}, outside allowed range of [0,{max_rank}]")
+                    raise Exception("Cut-rank outside allowed range")
+                if rank < p_rank - max_change or rank > p_rank + max_change:
+                    print(f"Cut-rank for position ({node1},{node2}) is {rank}, too far from current cut-rank {p_rank}")
+                    raise Exception("New cut-rank too far from current cut-rank")
+
+        for row_set, col_set in [(nodes1, nodes1), (nodes2, nodes2), (nodes2, nodes1)]:
+            for node1 in row_set:
+                for node2 in col_set:
+                    rank = self.cut_ranks[node1][node2]
                     if rank != -1:
-                        print(f"Cut-rank for position ({node1},{node2}) is {rank}, should be -1 since {node2} is not a column position")
+                        print(f"Cut-rank for position ({node1},{node2}) is {rank}, should be -1 since it is outside Rows x Columns")
                         raise Exception("Cut-rank set outside Rows x Columns")
-            for node1 in self.nodes2:
-                for node2 in self.nodes2:
-                    rank = self.first_cut_ranks[node1][node2]
-                    if rank != -1:
-                        print(f"Cut-rank for position ({node1},{node2}) is {rank}, should be -1 since {node1} is not a row position")
-                        raise Exception("Cut-rank set outside Rows x Columns")
-                for node2 in self.nodes1:
-                    rank = self.first_cut_ranks[node1][node2]
-                    if rank != -1:
-                        print(f"Cut-rank for position ({node1},{node2}) is {rank}, should be -1 since {node1} is not a row position and {node2} is not a column position")
-                        raise Exception("Cut-rank set outside Rows x Columns")
-        else:
-            for i in self.partition.graph.nodes:
-                for j in self.partition.graph.nodes:
-                    if self.first_cut_ranks[i][j] != self.second_cut_ranks[i][j]:
-                        print(f"Cut-rank mismatch for position ({i},{j}):")
-                        print(f"   {self.first_calculations_name}: {self.first_cut_ranks[i][j]}")
-                        print(f"   {name}: {self.second_cut_ranks[i][j]}")
-                        raise Exception("Cut-rank mismatch")
+
+    def _compare(self, reference_name : str, other_name : str) -> None:
+        nodes = self.partition.graph.nodes
+        for i in nodes:
+            for j in nodes:
+                if self.cut_ranks[i][j] != self._other_cut_ranks[i][j]:
+                    print(f"Cut-rank mismatch for position ({i},{j}):")
+                    print(f"   {reference_name}: {self.cut_ranks[i][j]}")
+                    print(f"   {other_name}: {self._other_cut_ranks[i][j]}")
+                    raise Exception("Cut-rank mismatch")
 
 
 def triangle_example() -> GraphPartition:
@@ -452,8 +447,7 @@ def rank_collector_from_name(method_name : str, partition : GraphPartition) -> R
 
 def run_greedy_min_rank(partition : GraphPartition, rank_calculation_methods: list[str]) -> None:
 
-    rank_collectors = [rank_collector_from_name(method_name, partition) for method_name in rank_calculation_methods]
-    rank_comparer = CutRankCalculatorComparer(partition)
+    rank_comparer = CutRankCalculatorComparer(partition, rank_calculation_methods)
     local_minimum_found = False
     cut_rank = partition.cut_rank
     iteration = 0
@@ -466,16 +460,12 @@ def run_greedy_min_rank(partition : GraphPartition, rank_calculation_methods: li
         print(f"Iteration {iteration} starting, current rank = {cut_rank}")
 
         rows, columns = partition.rows_and_columns_copy()
-        rank_comparer.reset(rows, columns)
-        for coll in rank_collectors:
-            rank_comparer.calculate_and_compare(coll)
-        if rank_comparer.is_reset():
-            raise Exception("No ranks have been calculated")
+        cut_ranks = rank_comparer.calculate(rows, columns)
 
         ranks_grouped = [[] for _ in range(5)]
         for row in rows:
             for col in columns:
-                new_rank_pos = rank_comparer.first_cut_ranks[row][col] + 2 - cut_rank
+                new_rank_pos = cut_ranks[row][col] + 2 - cut_rank
                 ranks_grouped[new_rank_pos].append((row, col))
         best_rank_pos = -1
         for i, ranks_at_level in enumerate(ranks_grouped):

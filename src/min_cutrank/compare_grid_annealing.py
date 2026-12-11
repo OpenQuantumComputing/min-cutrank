@@ -4,12 +4,12 @@ import getopt
 import random
 import time
 from min_cutrank.graph import Graph
-from min_cutrank.test_tools import parse_int, parse_float, temperatures_from_description
+from min_cutrank.test_tools import parse_int_opt, parse_float, temperatures_from_description
 from min_cutrank.partition_builder import random_bipartition
 from min_cutrank.cut_rank_annealing import cut_rank_annealing_direct, cut_rank_annealing_row_formula
 
 
-def run_annealing_method(annealing_method, partition, temperatures) -> None:
+def run_annealing_method(annealing_method, partition, temperatures) -> float:
     partition_copy = partition.clone()
     start_time = time.time()
     annealing_method(partition_copy, temperatures, False)
@@ -51,7 +51,7 @@ def compare_grid_annealing(opt_arguments: list[str]) -> None:
         for argument, value in arguments:
 
             if argument in ("-s", "--seed"):
-                seed = parse_int(value, None)
+                seed = parse_int_opt(value, None)
             elif argument in ("-r", "--range"):
                 range_limits = [int(s) for s in value.split("-")]
             elif argument in ("-p", "--partition_portion"):

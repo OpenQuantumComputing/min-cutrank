@@ -43,8 +43,8 @@ class GraphPartition:
             for node in subset:
                 self.subset_index[node] = i
 
-        self.matrices = [[SubMatrix(self, s, t) if i < j else None for j, t in enumerate(self.subsets)] for i, s in enumerate(self.subsets)]
-        self.matrix_list = [m for i, line in enumerate(self.matrices) for m in line[i+1:]]
+        self.matrices = [[SubMatrix(self, s, t) if i < j else SubMatrix.empty for j, t in enumerate(self.subsets)] for i, s in enumerate(self.subsets)]
+        self.matrix_list = [m for i, line in enumerate(self.matrices) for m in line[i+1:] if m is not None]
         self.cut_rank = sum(m.rank for m in self.matrix_list)
         self.buffer = self._empty_matrix()
 
@@ -65,7 +65,8 @@ class GraphPartition:
             for i in range(0, j):
                 self.matrices[i][j].copy(other.matrices[i][j])
 
-    def fromFlags(graph: Graph, subset1_flags : list[bool], subset2_flags : list[bool] = None) -> 'GraphPartition':
+    @staticmethod
+    def fromFlags(graph: Graph, subset1_flags : list[bool], subset2_flags : list[bool] | None = None) -> 'GraphPartition':
         """Creates a GraphPartition with two subsets, from flags for which nodes belong to the subsets.
         If the subset2_flags is not given, it is assumed to be the negation of the subset1_flags.
         """

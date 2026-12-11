@@ -13,7 +13,7 @@ class TestCutRankCalculation(unittest.TestCase):
         for method in ["single", "row", "all", "validate"]:
             for partial in [False, True]:
                 with self.subTest(method=method, partial=partial):
-            
+
                     graph_partition = self.createPartition(partial_partition=partial)
                     rank_calculation_methods = ["gauss", method]
                     
@@ -72,7 +72,7 @@ def verify_random_swaps(partition : GraphPartition, rank_calculation_methods: li
 
     for _ in range(iterations):
 
-        subset1, subset2 = None, None
+        subset1, subset2 = [], []
         while subset1 == subset2:
             subset1 = random.choice(partition.subsets)[:]
             subset2 = random.choice(partition.subsets)[:]

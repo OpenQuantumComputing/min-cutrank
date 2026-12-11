@@ -24,6 +24,7 @@ class Graph:
         self.nodes = list(range(self.nmb_nodes))
 
 
+    @staticmethod
     def grid_graph(rows : int, columns : int) -> 'Graph':
 
         adj_matrix = create_zero_matrix(rows * columns, rows * columns)
@@ -37,6 +38,7 @@ class Graph:
         return Graph(adj_matrix)
 
 
+    @staticmethod
     def random_graph(nodes : int, edge_probability : float) -> 'Graph':
 
         adj_mat = create_zero_matrix(nodes, nodes)

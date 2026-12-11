@@ -7,7 +7,11 @@ class SubMatrix:
     No row and column in the sub-matrix share the same index.
     """
 
-    partition: 'GraphPartition'
+    empty: 'SubMatrix'
+    """A SubMatrix with no rows and no columns, 
+    used as a placeholder for the upper triangle of the matrices list in GraphPartition."""
+
+    partition: 'GraphPartition' # type: ignore
     """The graph partition this sub-matrix belongs to."""
 
     rows : list[int]
@@ -51,12 +55,13 @@ class SubMatrix:
     adj_b_inv_adj: list[list[int]]
     """The square nmb_nodes x nmb_nodes matrix 'F = A^{base_columns} * C^(-1) * A_{base_rows} + A' used in the cut-rank calculations."""
 
-    def __init__(self, partition: 'GraphPartition', rows : list[int], columns : list[int]):
+    def __init__(self, partition: 'GraphPartition', rows : list[int], columns : list[int]): # type: ignore
         self.partition = partition
         self.rows = rows[:]
         self.columns = columns[:]
 
-        self._build_matrices()
+        if len(rows) != 0 and len(columns) != 0:
+            self._build_matrices()
 
 
     def _build_matrices(self) -> None:
@@ -641,3 +646,6 @@ class SubMatrix:
         self._build_free_nodes()
 
         return len(add_rows) - len(remove_rows)
+
+
+SubMatrix.empty = SubMatrix(None, [], [])

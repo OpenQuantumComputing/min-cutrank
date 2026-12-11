@@ -4,7 +4,7 @@ import getopt
 import random
 import time
 from min_cutrank.graph import Graph
-from min_cutrank.test_tools import parse_int, parse_float, temperatures_from_description
+from min_cutrank.test_tools import parse_int, parse_float, parse_int_opt, temperatures_from_description
 from min_cutrank.partition_builder import random_bipartition
 from min_cutrank.cut_rank_annealing import cut_rank_annealing_row_formula
 
@@ -43,11 +43,11 @@ def grid_annealing_success(opt_arguments: list[str]) -> None:
         for argument, value in arguments:
 
             if argument in ("-s", "--seed"):
-                seed = parse_int(value, None)
+                seed = parse_int_opt(value)
             elif argument in ("-r", "--range"):
                 range_limits = [int(s) for s in value.split("-")]
             elif argument in ("-n", "--samples"):
-                samples = parse_int(value, None)
+                samples = parse_int(value, -1)
             elif argument in ("-p", "--partition_portion"):
                 set_portion = parse_float(value, 0.5)
             elif argument in ("-t", "--temperatures"):

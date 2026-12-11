@@ -1,7 +1,7 @@
 import sys
 import getopt
 import random
-from min_cutrank.test_tools import parse_int, parse_float, graph_from_description, run_greedy_min_rank
+from min_cutrank.test_tools import parse_float, graph_from_description, parse_int_opt, run_greedy_min_rank
 from min_cutrank.partition_builder import random_bipartition
 
 def run_greedy(opt_arguments: list[str]) -> None:
@@ -40,7 +40,7 @@ def run_greedy(opt_arguments: list[str]) -> None:
         for argument, value in arguments:
 
             if argument in ("-s", "--seed"):
-                seed = parse_int(value, None)
+                seed = parse_int_opt(value)
             elif argument in ("-g", "--graph"):
                 graph_setup = value
             elif argument in ("-p", "--partition_portion"):

@@ -1,5 +1,6 @@
 from abc import ABC, abstractmethod
 import numpy as np
+import numpy.typing as npt
 import time
 import random
 from min_cutrank.graph import Graph, set_edge
@@ -9,6 +10,15 @@ from min_cutrank.swap_rank_calculator import all_swap_cut_ranks, one_to_many_swa
 
 
 def parse_int(value: str, default: int) -> int:
+
+    try:
+        result = int(value)
+    except ValueError:
+        result = default
+    return result
+
+
+def parse_int_opt(value: str, default: int | None = None) -> int | None:
 
     try:
         result = int(value)
@@ -39,7 +49,7 @@ def parse_bool(value: str, default: bool) -> bool:
         return default
 
 
-def graph_from_description(description : str) -> list[list[int]]:
+def graph_from_description(description : str) -> Graph:
 
     # 'gNxM' for grid with N rows and M colmns, like 'g5x6'
     # 'rN[eP]' for graph with N nodes and random edge probability of P (default 0.5), like 'r20' for graph of 20 nodes with edge probability 0.5, or 'r16P0.3' for graph of 16 nodes with edge probability 0.3
@@ -66,7 +76,7 @@ def graph_from_description(description : str) -> list[list[int]]:
         raise Exception(f"Unknown graph type : {gr_type}")
 
 
-def temperatures_from_description(description : str) -> np.ndarray[float]:
+def temperatures_from_description(description : str) -> npt.NDArray[np.float64]:
 
     # Temperatures given at format 'BeEsS' for S samples beginning at temperature B and ending at temperature E. Example: '1.0e0.1s10' for 10 samples from 1.0 to 0.1
     idx_e = description.index("e")
@@ -87,7 +97,7 @@ class RankCollector(ABC):
         pass
     @abstractmethod
     def name(self) -> str:
-        return None
+        pass
 
 def swap(list, item1, item2):
     for i in range(len(list)):
@@ -155,7 +165,7 @@ class FormulaRankCollector(RankCollector):
         return "Single ranks by formulas" if self.single_ranks else ("Row ranks by formulas" if self.row_ranks else "All ranks by formulas")
 
 
-def print_base_matrices(heading : str, partition : GraphPartition):
+def print_base_matrices(heading : str, partition : SubMatrix) -> None:
     print()
     print(heading)
     print_matrix("C^(-1):", partition.base_inverse)
@@ -217,12 +227,12 @@ class ApplySwapRankCollector(RankCollector):
                     if matrix.rows != subset1 or matrix.columns != subset2:
                         raise Exception("Submatrix rows or columns inconsistent with subsets")
                 else:
-                    if matrix is not None:
+                    if matrix is not SubMatrix.empty:
                         raise Exception("Unexpected submatrix")
 
         for list in p.matrices:
             for m in list:
-                if m is not None:
+                if m is not SubMatrix.empty:
                     self._validate_matrix(m)
 
     def _validate_matrix(self, m: SubMatrix) -> None:
@@ -332,7 +342,8 @@ class CutRankCalculatorComparer:
     second_cut_ranks : list[list[int]]
     """The cut-ranks calculated in the second calculation pass."""
 
-    first_calculations_name : str
+    first_calculations_name : str | None
+    """The name of the first cut-rank calculation method used."""
 
     def __init__(self, partition : GraphPartition):
         self.partition = partition
@@ -382,16 +393,19 @@ class CutRankCalculatorComparer:
                         print(f"Cut-rank for position ({node1},{node2}) is {rank}, too far from current cut-rank {p_rank}")
                         raise Exception("New cut-rank too far from current cut-rank")
                 for node2 in self.nodes1:
-                    if self.first_cut_ranks[node1][node2] != -1:
+                    rank = self.first_cut_ranks[node1][node2]
+                    if rank != -1:
                         print(f"Cut-rank for position ({node1},{node2}) is {rank}, should be -1 since {node2} is not a column position")
                         raise Exception("Cut-rank set outside Rows x Columns")
             for node1 in self.nodes2:
                 for node2 in self.nodes2:
-                    if self.first_cut_ranks[node1][node2] != -1:
+                    rank = self.first_cut_ranks[node1][node2]
+                    if rank != -1:
                         print(f"Cut-rank for position ({node1},{node2}) is {rank}, should be -1 since {node1} is not a row position")
                         raise Exception("Cut-rank set outside Rows x Columns")
                 for node2 in self.nodes1:
-                    if self.first_cut_ranks[node1][node2] != -1:
+                    rank = self.first_cut_ranks[node1][node2]
+                    if rank != -1:
                         print(f"Cut-rank for position ({node1},{node2}) is {rank}, should be -1 since {node1} is not a row position and {node2} is not a column position")
                         raise Exception("Cut-rank set outside Rows x Columns")
         else:
@@ -414,7 +428,7 @@ def triangle_example() -> GraphPartition:
     set_edge(matr, 4, 5)
     set_edge(matr, 0, 3)
     partition_flags = [True, True, False, True, False, False]
-    return GraphPartition.fromFlags(matr, partition_flags)
+    return GraphPartition.fromFlags(Graph(matr), partition_flags)
 
 
 

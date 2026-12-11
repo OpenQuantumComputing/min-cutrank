@@ -4,7 +4,7 @@ from min_cutrank.matrix_tools import create_zero_matrix
 from min_cutrank.graph_partition import GraphPartition
 
 
-def random_bipartition(graph: Graph, portion1 : float, portion2 : float = None) -> GraphPartition:
+def random_bipartition(graph: Graph, portion1 : float, portion2 : float | None = None) -> GraphPartition:
 
     portions = [portion1, 1 - portion1] if portion2 == None \
         else [portion1, portion2]

@@ -25,67 +25,61 @@ class TestAnnealing(unittest.TestCase):
     # Tests with bipartitions
 
     def test_run_greedy_validate(self):
-
-        output, partition = run_captured(run_greedy, "-s 12345 -g r20 -p 0.5 -m validate")
-        self.assertIsNotNone(partition)
-        self.assertMatchesReference("output", output)
-        self.assertMatchesReference("partition", describe_partition(partition)) # type: ignore
-
+        self.check_output_and_result(run_greedy, "-s 12345 -g r20 -p 0.5 -m validate")
 
     def test_run_sparse_annealing(self):
-
-        output, _ = run_captured(run_sparse_annealing, "-s 12345 -r 10-15 -c 2.0 -n 5 -p 0.5")
-        self.assertMatchesReference("output", output)
-
+        self.check_output(run_sparse_annealing, "-s 12345 -r 10-15 -c 2.0 -n 5 -p 0.5")
 
     def test_run_annealing(self):
-
-        output, partitions = run_captured(run_annealing, "-s 12345 -g g5x6 -m gauss,formula")
-        self.assertEqual(["gauss", "formula"], list(partitions.keys()))
-        self.assertMatchesReference("output", output)
-        self.assertMatchesReference("partition", "".join(f"Method '{method}':\n{describe_partition(p)}" for method, p in partitions.items()))
-
+        self.check_output_and_results(run_annealing, "-s 12345 -g g5x6 -m gauss,formula", ["gauss", "formula"])
 
     def test_run_compare_grid_annealing(self):
-
-        output, _ = run_captured(compare_grid_annealing, "-s 12345 -r 5-6")
-        self.assertMatchesReference("output", output)
-
+        self.check_output(compare_grid_annealing, "-s 12345 -r 5-6")
 
     def test_run_grid_annealing_success(self):
-
-        output, _ = run_captured(grid_annealing_success, "-s 12345 -r 5-6 -n 2")
-        self.assertMatchesReference("output", output)
+        self.check_output(grid_annealing_success, "-s 12345 -r 5-6 -n 2")
 
 
     # Tests with 3-partitions
 
     def test_run_greedy_validate_3part(self):
-
-        run_greedy(split("-s 12345 -g r20 -p 0.3,0.3 -m validate"))
-
+        self.check_output_and_result(run_greedy, "-s 12345 -g r20 -p 0.3,0.3 -m validate")
 
     def test_run_sparse_annealing_3part(self):
-
-        run_sparse_annealing(split("-s 12345 -r 10-15 -c 2.0 -n 5 -p 0.3,0.3"))
-
+        self.check_output(run_sparse_annealing, "-s 12345 -r 10-15 -c 2.0 -n 5 -p 0.3,0.3")
 
     def test_run_annealing_3part(self):
-
-        run_annealing(split("-s 12345 -g g5x6 -m gauss,formula -p 0.3,0.3"))
-
+        self.check_output_and_results(run_annealing, "-s 12345 -g g5x6 -m gauss,formula -p 0.3,0.3", ["gauss", "formula"])
 
     def test_run_compare_grid_annealing_3part(self):
-
-        compare_grid_annealing(split("-s 12345 -r 5-6 -p 0.3,0.3"))
-
+        self.check_output(compare_grid_annealing, "-s 12345 -r 5-6 -p 0.3,0.3")
 
     def test_run_grid_annealing_success_3part(self):
-
-        grid_annealing_success(split("-s 12345 -r 5-6 -n 2 -p 0.3,0.3"))
+        self.check_output(grid_annealing_success, "-s 12345 -r 5-6 -n 2 -p 0.3,0.3")
 
 
     # Supporting methods
+
+    def check_output(self, program, arguments: str):
+        """Runs the program and compares its output with the reference. Returns the program's return value."""
+        output, result = run_captured(program, arguments)
+        self.assertMatchesReference("output", output)
+        return result
+
+    def check_output_and_result(self, program, arguments: str) -> None:
+        """Runs a program that returns a single final partition, and compares its output and the partition with the references."""
+        partition = self.check_output(program, arguments)
+        if partition is None:
+            self.fail("The program returned no partition")
+        self.assertMatchesReference("partition", describe_partition(partition))
+
+    def check_output_and_results(self, program, arguments: str, methods: list[str]) -> None:
+        """Runs a program that returns a final partition for each of the given methods, keyed by method name,
+        and compares its output and the partitions with the references."""
+        partitions = self.check_output(program, arguments)
+        self.assertEqual(methods, list(partitions.keys()))
+        self.assertMatchesReference("partition", "".join(f"Method '{method}':\n{describe_partition(p)}" for method, p in partitions.items()))
+
 
     def assertMatchesReference(self, kind: str, actual: str) -> None:
         """Compares the actual text with the reference file for this test and the given kind of result."""

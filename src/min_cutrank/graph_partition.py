@@ -81,13 +81,13 @@ class GraphPartition:
 
         return create_zero_matrix(self.graph.nmb_nodes, self.graph.nmb_nodes)
 
-    def rows_and_columns_copy(self) -> tuple[list[int], list[int]]:
-        """Returns a copy of the rows and columns of this partition.
-        This makes sense only for bipartitions, where the rows are the first subset and the columns the second subset.
+    def max_swap_cut_rank_change(self) -> int:
+        """Returns the maximum amount the cut-rank can change by swapping two nodes.
+
+        The rank of the sub-matrix containing both swapped nodes can change by up to 2.
+        Each of the other 2*(n-2) sub-matrices that contain one of the swapped nodes can change rank by up to 1.
         """
-        if self.subsets is None or len(self.subsets) != 2:
-            raise Exception("Partition does not have exactly two subsets")
-        return self.subsets[0][:], self.subsets[1][:]
+        return 2 + 2 * (len(self.subsets) - 2)
 
     def apply_swap(self, node1: int, node2: int) -> None:
         """Applies the swap of the given nodes to this partition.

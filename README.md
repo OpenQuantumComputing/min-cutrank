@@ -1,5 +1,5 @@
 # min-cutrank
-This repo contains a scalable metaheuristic for finding graph partitions with minimal cut-rank, a key metric for distributed measurement-based quantum computing. The original algorithm targets bipartitions; the core cut-rank machinery now also handles multipartitions, where the nodes are split into two or more subsets. The implementation combines matrix-based cut-rank evaluations with swap heuristics and simulated annealing to balance optimality and runtime on both grid and sparse topologies. Benchmarks and testing utilities demonstrate how the approach scales across graph families and highlight practical trade-offs when tuning annealing schedules. For more details on the bipartition case, see the [paper](./Effective%20Partitioning%20for%20Distributed%20Measurement-Based%20Quantum%20Computing.pdf).
+This repo contains a scalable metaheuristic for finding graph partitions with minimal cut-rank, a key metric for distributed measurement-based quantum computing. The original algorithm targets bipartitions; the cut-rank machinery, the greedy search and the annealing algorithm now also handle multipartitions, where the nodes are split into two or more subsets. The implementation combines matrix-based cut-rank evaluations with swap heuristics and simulated annealing to balance optimality and runtime on both grid and sparse topologies. Benchmarks and testing utilities demonstrate how the approach scales across graph families and highlight practical trade-offs when tuning annealing schedules. For more details on the bipartition case, see the [paper](./Effective%20Partitioning%20for%20Distributed%20Measurement-Based%20Quantum%20Computing.pdf).
 
 ## Cut-rank of a multipartition
 
@@ -56,7 +56,9 @@ partition_builder.py has helpers for random starting partitions. `random_partiti
 - Use `cut_rank_annealing_row_formula` from cut_rank_annealing.py to run the annealing algorithm using matrix investigations for the cut-ranks.
 - `cut_rank_annealing_direct` runs the same annealing scheme but recomputes each cut-rank by Gaussian elimination; it serves as a reference for timing and correctness.
 
-Both annealing functions currently work on bipartitions only: they raise an exception if the partition does not have exactly two subsets. Multipartitions are supported by the cut-rank calculations and swap updates above, but not yet by the annealing loop.
+Both annealing functions work on partitions with any number of subsets. Each sweep visits every node in subset k and considers swapping it with every node in the subsets after k, so each pair of nodes in different subsets is considered once per sweep. A swap that increases the cut-rank by d is accepted with probability exp(-d / temperature), where d can be up to `GraphPartition.max_swap_cut_rank_change()`, i.e. 2(k - 1) for k subsets. For bipartitions this is the original algorithm.
+
+The test programs take the partition sizes with `-p`, as a comma-separated list of portions: `-p 0.1,0.6` gives a three-part partition with portions 0.1, 0.6 and 0.3, and the default `-p 0.5` an even bipartition.
 
 ## Programs related to cut-rank calculations (see each file for more information)
 

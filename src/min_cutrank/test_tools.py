@@ -414,9 +414,7 @@ class CutRankCalculatorComparer:
 
         p_rank = self.partition.cut_rank
         max_rank = sum(min(len(m.rows), len(m.columns)) for m in self.partition.matrix_list)
-        # The rank of the matrix containing the row and column can change by up to 2.
-        # Each of the other 2*(n-2) matrices that contain either the row or the column can change rank by up to 1.
-        max_change = 2 + 2 * (len(self.partition.subsets) - 2)
+        max_change = self.partition.max_swap_cut_rank_change()
 
         for node1 in nodes1:
             for node2 in nodes2:
@@ -484,6 +482,7 @@ def run_greedy_min_rank(partition : GraphPartition, rank_calculation_methods: li
     rank_comparer = CutRankCalculatorComparer(partition, rank_calculation_methods)
     local_minimum_found = False
     cut_rank = partition.cut_rank
+    max_change = partition.max_swap_cut_rank_change()
     iteration = 0
 
 
@@ -493,27 +492,34 @@ def run_greedy_min_rank(partition : GraphPartition, rank_calculation_methods: li
         print()
         print(f"Iteration {iteration} starting, current rank = {cut_rank}")
 
-        rows, columns = partition.rows_and_columns_copy()
-        cut_ranks = rank_comparer.calculate(rows, columns)
+        # Group all swaps between nodes in different subsets by the change in cut-rank they give
+        ranks_grouped = [[] for _ in range(2 * max_change + 1)]
+        subsets = [s[:] for s in partition.subsets]
+        for k, nodes1 in enumerate(subsets):
+            for nodes2 in subsets[k + 1:]:
+                if len(nodes1) == 0 or len(nodes2) == 0:
+                    continue
+                cut_ranks = rank_comparer.calculate(nodes1, nodes2)
+                for node1 in nodes1:
+                    for node2 in nodes2:
+                        new_rank_pos = cut_ranks[node1][node2] + max_change - cut_rank
+                        ranks_grouped[new_rank_pos].append((node1, node2))
 
-        ranks_grouped = [[] for _ in range(5)]
-        for row in rows:
-            for col in columns:
-                new_rank_pos = cut_ranks[row][col] + 2 - cut_rank
-                ranks_grouped[new_rank_pos].append((row, col))
         best_rank_pos = -1
         for i, ranks_at_level in enumerate(ranks_grouped):
             if len(ranks_at_level) > 0:
-                print(f"Cut-rank = {i + cut_rank - 2} for {len(ranks_at_level)} swaps")
+                print(f"Cut-rank = {i + cut_rank - max_change} for {len(ranks_at_level)} swaps")
                 if best_rank_pos == -1:
                     best_rank_pos = i
-        local_minimum_found = best_rank_pos >= 2
+        if best_rank_pos == -1:
+            raise Exception("No swaps available")
+        local_minimum_found = best_rank_pos >= max_change
         if not local_minimum_found:
             sw_pos = random.randrange(len(ranks_grouped[best_rank_pos]))
             sw_i, sw_j = ranks_grouped[best_rank_pos][sw_pos]
             print(f"Applying swap ({sw_i}, {sw_j})")
             partition.apply_swap(sw_i, sw_j)
-            cut_rank += best_rank_pos - 2
+            cut_rank += best_rank_pos - max_change
             if cut_rank != partition.cut_rank:
                 raise Exception("Unexpected rank after swap")
 

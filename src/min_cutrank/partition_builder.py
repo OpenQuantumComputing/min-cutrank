@@ -4,12 +4,6 @@ from min_cutrank.matrix_tools import create_zero_matrix
 from min_cutrank.graph_partition import GraphPartition
 
 
-def random_bipartition(graph: Graph, portion1 : float, portion2 : float | None = None) -> GraphPartition:
-
-    portions = [portion1, 1 - portion1] if portion2 == None \
-        else [portion1, portion2]
-    return random_partition(graph, portions)
-
 def random_partition(graph: Graph, portions : list[float]) -> GraphPartition:
 
     nmb_nodes = graph.nmb_nodes
@@ -29,8 +23,3 @@ def random_partition(graph: Graph, portions : list[float]) -> GraphPartition:
         raise Exception("Sum of portions exceeds 1.0")
 
     return GraphPartition(graph, parts)
-
-
-def random_partition_on_random_graph(nodes : int, edge_probability : float, portion : float) -> GraphPartition:
-
-    return random_bipartition(Graph.random_graph(nodes, edge_probability), portion)

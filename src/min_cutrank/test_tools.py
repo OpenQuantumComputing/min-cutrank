@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+import getopt
 import numpy as np
 import numpy.typing as npt
 import time
@@ -35,6 +36,39 @@ def parse_float(value: str, default: float) -> float:
         result = default
     return result
 
+
+
+def parse_portions(value: str) -> list[float]:
+    """
+    Parses a comma-separated list of partition set portions, e.g. '0.1,0.6'.
+
+    Each portion is the size of a partition set as a fraction of all nodes, and must be positive.
+    The portions must not sum to more than 1. If they sum to less than 1, a last set with the
+    remaining portion is added, so '0.1,0.6' gives [0.1, 0.6, 0.3] and '0.5' gives [0.5, 0.5].
+    The result always has at least two sets.
+
+    Raises getopt.GetoptError if the value is invalid.
+    """
+
+    tolerance = 1e-9
+    try:
+        portions = [float(s) for s in value.split(",")]
+    except ValueError:
+        raise getopt.GetoptError(f"Partition portions must be a comma-separated list of numbers, got '{value}'", "p")
+
+    if any(p <= 0.0 for p in portions):
+        raise getopt.GetoptError(f"Partition portions must be positive, got '{value}'", "p")
+
+    remaining = 1.0 - sum(portions)
+    if remaining < -tolerance:
+        raise getopt.GetoptError(f"Partition portions sum to {1.0 - remaining}, which exceeds 1, in '{value}'", "p")
+    if remaining > tolerance:
+        portions.append(remaining)
+
+    if len(portions) < 2:
+        raise getopt.GetoptError(f"Partition portions must give at least two sets, got '{value}'", "p")
+
+    return portions
 
 
 def parse_bool(value: str, default: bool) -> bool:

@@ -4,8 +4,8 @@ import getopt
 import random
 import time
 from min_cutrank.graph import Graph
-from min_cutrank.test_tools import parse_int, parse_float, parse_int_opt, temperatures_from_description
-from min_cutrank.partition_builder import random_bipartition
+from min_cutrank.test_tools import parse_int, parse_int_opt, temperatures_from_description, parse_portions
+from min_cutrank.partition_builder import random_partition
 from min_cutrank.cut_rank_annealing import cut_rank_annealing_row_formula
 
 
@@ -21,7 +21,9 @@ def grid_annealing_success(opt_arguments: list[str]) -> None:
     -s N        The random seed. If omited, no seed is set for the random function. Random numbers are used to select the initial graph partitions, and to select which swaps to apply during the annealing algorithm.
     -r Range    The range of N for the NxN grids tested
     -n Samples  The number of NxN grids to run the algorithm on for each N.
-    -p P        The size of the first partition set as a portion of the number of all nodes. Default is 0.5.
+    -p P1,P2,.. The sizes of the partition sets as portions of the number of all nodes, see 'parse_portions'.
+                If the portions sum to less than 1, a last set gets the rest, e.g. '0.1,0.6' gives a tripartition
+                with portions 0.1, 0.6 and 0.3. Default is 0.5, i.e. an even bipartition.
     -t Temp     The temperature setup. See 'temperatures_from_description'. Default is '1e0.1s10', i.e. 10 temperatures on a linear range from 1.0 to 0.1
     -o Outfile  The path to the output file. If absent, not output is written to file.
     """
@@ -29,13 +31,13 @@ def grid_annealing_success(opt_arguments: list[str]) -> None:
     seed = None
 
     range_limits = []
-    set_portion = 0.5
+    set_portions = [0.5, 0.5]
     temperatures = np.linspace(1.0, 0.1, 10)
     samples = -1
     file_path_out = None
 
     options = "s:r:n:p:t:o:"
-    long_options = ["seed=", "range=", "samples=", "partition_portion=", "temperatures=", "output_file="]
+    long_options = ["seed=", "range=", "samples=", "partition_portions=", "temperatures=", "output_file="]
 
     try:
         arguments, values = getopt.getopt(opt_arguments, options, long_options)
@@ -48,8 +50,8 @@ def grid_annealing_success(opt_arguments: list[str]) -> None:
                 range_limits = [int(s) for s in value.split("-")]
             elif argument in ("-n", "--samples"):
                 samples = parse_int(value, -1)
-            elif argument in ("-p", "--partition_portion"):
-                set_portion = parse_float(value, 0.5)
+            elif argument in ("-p", "--partition_portions"):
+                set_portions = parse_portions(value)
             elif argument in ("-t", "--temperatures"):
                 temperatures = temperatures_from_description(value)
             elif argument in ("-o", "--output_file"):
@@ -91,7 +93,7 @@ def grid_annealing_success(opt_arguments: list[str]) -> None:
                     start_time = time.time()
 
                     for _ in range(samples):
-                        partition = random_bipartition(adj_mat, set_portion)
+                        partition = random_partition(adj_mat, set_portions)
                         cut_rank_annealing_row_formula(partition, temperatures, False)
                         cut_rank = partition.cut_rank
 

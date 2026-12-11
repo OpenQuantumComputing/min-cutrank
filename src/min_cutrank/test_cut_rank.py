@@ -3,8 +3,9 @@ import getopt
 import random
 from min_cutrank.test_tools import graph_from_description, parse_int_opt, run_greedy_min_rank, parse_portions
 from min_cutrank.partition_builder import random_partition
+from min_cutrank.graph_partition import GraphPartition
 
-def run_greedy(opt_arguments: list[str]) -> None:
+def run_greedy(opt_arguments: list[str]) -> GraphPartition | None:
     """
     Test program for verifying the swap cut-rank formulas and for validating the variables in the GraphPartition object.
 
@@ -26,6 +27,8 @@ def run_greedy(opt_arguments: list[str]) -> None:
                 'all' calculates the swap cut-ranks by one single call to 'all_swap_cut_ranks'
                 'apply' calculates the swap cut-ranks by actually applying the swaps to the GraphPartition object
                 'validate' does the same as 'apply', but also validates all the variables of the GraphPartition object after the swap has been applied
+
+    Returns the final partition, or None if the arguments were invalid.
     """
 
     seed = None
@@ -60,9 +63,12 @@ def run_greedy(opt_arguments: list[str]) -> None:
             graph_partition = random_partition(graph_adj_matrix, set_portions)
 
             run_greedy_min_rank(graph_partition, rank_calculation_methods)
+            return graph_partition
 
     except getopt.error as err:
         print(str(err))
+
+    return None
 
 if __name__=="__main__":
     run_greedy(sys.argv[1:])

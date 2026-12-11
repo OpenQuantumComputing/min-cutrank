@@ -6,18 +6,20 @@ import random
 from min_cutrank.cut_rank_annealing import cut_rank_annealing_direct, cut_rank_annealing_row_formula
 from min_cutrank.test_tools import parse_bool, graph_from_description, parse_int_opt, temperatures_from_description, parse_portions
 from min_cutrank.partition_builder import random_partition
+from min_cutrank.graph_partition import GraphPartition
 
 
-def test_annealing_method(annealing_method, name : str, partition, temperatures, log : bool) -> None:
+def test_annealing_method(annealing_method, name : str, partition : GraphPartition, temperatures, log : bool) -> GraphPartition:
     print(f"Testing annealing method '{name}'")
     partition_copy = partition.clone()
     start = time.time()
     annealing_method(partition_copy, temperatures, log)
     end = time.time()
     print(f"Annealing method '{name}' completed at cut-rank {partition_copy.cut_rank} in {end - start} sec")
+    return partition_copy
 
 
-def run_annealing(opt_arguments: list[str]) -> None:
+def run_annealing(opt_arguments: list[str]) -> dict[str, GraphPartition]:
     """
     Test program for the annealing algorithm.
 
@@ -36,6 +38,8 @@ def run_annealing(opt_arguments: list[str]) -> None:
                 'gauss' calculates each swap cut-rank by Gauss-Jordan elimination on the adjacency matrix
                 'formula' calculates the swap cut-ranks for each selected element in the first partition set by one single call to 'row_swap_cut_ranks'
     -l Bool     Whether the rank at the beginning and after each temperature sweep should be logged to the console.
+
+    Returns the final partition for each annealing method that was run, keyed by the method name.
     """
 
     seed = None
@@ -48,6 +52,8 @@ def run_annealing(opt_arguments: list[str]) -> None:
 
     options = "s:g:p:t:m:l:"
     long_options = ["seed=", "graph=", "partition_portions=", "temperatures=", "cut_rank_methods=", "log="]
+
+    final_partitions = {}
 
     try:
         arguments, values = getopt.getopt(opt_arguments, options, long_options)
@@ -84,16 +90,18 @@ def run_annealing(opt_arguments: list[str]) -> None:
                     random.seed(seed_algo)
                     
                     if cut_rank_m == "gauss":
-                        test_annealing_method(cut_rank_annealing_direct, "Gauss-Jordan elimination cut-rank calculation", graph_partition, temperatures, log)
+                        final_partitions[cut_rank_m] = test_annealing_method(cut_rank_annealing_direct, "Gauss-Jordan elimination cut-rank calculation", graph_partition, temperatures, log)
 
                     elif cut_rank_m == "formula":
-                        test_annealing_method(cut_rank_annealing_row_formula, "Formula for all cut-ranks on row", graph_partition, temperatures, log)
+                        final_partitions[cut_rank_m] = test_annealing_method(cut_rank_annealing_row_formula, "Formula for all cut-ranks on row", graph_partition, temperatures, log)
 
                     else:
                         print(f"Unknown cut-rank annealing method: '{cut_rank_m}'")
 
     except getopt.error as err:
         print(str(err))
+
+    return final_partitions
 
 if __name__=="__main__":
     run_annealing(sys.argv[1:])

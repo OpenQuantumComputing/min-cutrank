@@ -36,7 +36,7 @@ def run_annealing(opt_arguments: list[str]) -> dict[str, GraphPartition]:
     -t Temp     The temperature setup. See 'temperatures_from_description'. Default is '1e0.1s10', i.e. 10 temperatures on a linear range from 1.0 to 0.1
     -m Methods  Lists the annealing algorithms to be used, separated by comma. The alternatives are
                 'gauss' calculates each swap cut-rank by Gauss-Jordan elimination on the adjacency matrix
-                'formula' calculates the swap cut-ranks for each selected element in the first partition set by one single call to 'row_swap_cut_ranks'
+                'formula' calculates the swap cut-ranks for each selected node by one call to 'one_to_many_swap_cut_ranks' for each later partition set
     -l Bool     Whether the rank at the beginning and after each temperature sweep should be logged to the console.
 
     Returns the final partition for each annealing method that was run, keyed by the method name.

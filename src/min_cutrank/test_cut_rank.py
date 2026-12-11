@@ -22,9 +22,10 @@ def run_greedy(opt_arguments: list[str]) -> GraphPartition | None:
                 with portions 0.1, 0.6 and 0.3. Default is 0.5, i.e. an even bipartition.
     -m Methods  Lists the cut-rank methods to be tested, separated by comma. The alternatives are
                 'gauss' calculates each swap cut-rank by Gauss-Jordan elimination on the adjacency matrix
-                'single' calculates the swap cut-ranks by #(set 1) x #(set 2) separate calls to 'single_swap_cut_rank'
-                'row' calculates the swap cut-ranks by #(set 1) separate calls to 'row_swap_cut_ranks'
-                'all' calculates the swap cut-ranks by one single call to 'all_swap_cut_ranks'
+                The swap cut-ranks are calculated for each pair of partition sets (A, B). The formula methods are
+                'single' calculates them by #A x #B separate calls to 'single_swap_cut_rank_delta'
+                'row' calculates them by #A separate calls to 'one_to_many_swap_cut_ranks'
+                'all' calculates them by one single call to 'all_swap_cut_ranks'
                 'apply' calculates the swap cut-ranks by actually applying the swaps to the GraphPartition object
                 'validate' does the same as 'apply', but also validates all the variables of the GraphPartition object after the swap has been applied
 

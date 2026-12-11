@@ -34,17 +34,18 @@ class TestCutRankCalculation(unittest.TestCase):
                     verify_random_replaces(graph_partition, rank_calculation_methods, iterations, target)
     
     
-    def test_rank_calculation_for_3_subsets_matches_gauss(self):
+    def test_rank_calculation_for_3_and_4_subsets_matches_gauss(self):
 
-        for method in ["single", "row", "all", "validate"]:
-            for partial in [False, True]:
-                with self.subTest(method=method, partial=partial):
+        for subsets in [3, 4]:
+            for method in ["single", "row", "all", "validate"]:
+                for partial in [False, True]:
+                    with self.subTest(subsets=subsets, method=method, partial=partial):
 
-                    graph_partition = self.createPartition(subsets = 3, partial_partition = partial)
-                    rank_calculation_methods = ["gauss", method]
-                    
-                    iterations = 100 if method != "validate" else 10
-                    verify_random_swaps(graph_partition, rank_calculation_methods, iterations)
+                        graph_partition = self.createPartition(subsets = subsets, partial_partition = partial)
+                        rank_calculation_methods = ["gauss", method]
+
+                        iterations = 100 if method != "validate" else 10
+                        verify_random_swaps(graph_partition, rank_calculation_methods, iterations)
     
     
     def createPartition(self, size: int = 20, subsets: int = 2, partial_partition: bool = False) -> GraphPartition:

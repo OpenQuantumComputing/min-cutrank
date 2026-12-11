@@ -6,6 +6,7 @@ import time
 from min_cutrank.graph import Graph
 from min_cutrank.test_tools import parse_int, parse_int_opt, temperatures_from_description, parse_portions
 from min_cutrank.partition_builder import random_partition
+from min_cutrank.graph_partition import GraphPartition
 from min_cutrank.cut_rank_annealing import cut_rank_annealing_row_formula
 
 
@@ -15,6 +16,8 @@ def grid_annealing_success(opt_arguments: list[str]) -> None:
 
     For each N, the annealing algorithm is run on a specific number of NxN grids with a random partition. For these algorithm runs, the average final cut-rank, the number of times the final cut-rank reaches the known optimal value N,
     and the total time spent on building and running the algorithm for all the NxN grids are collected.
+    The optimal value N is only known for even bipartitions, where the two subsets differ in size by at most 1. For other partitions,
+    the number of successes is not counted, and is reported as '-' in the output file.
     The result is stored on an output file if given.
 
     Parameters:
@@ -88,6 +91,7 @@ def grid_annealing_success(opt_arguments: list[str]) -> None:
                 for size in range(min_size, above_max_size):
                     adj_mat = Graph.grid_graph(size, size)
                     nmb_exp_rank = 0
+                    min_rank_known = True
                     sum_rank = 0
                     print(f"Starting running {samples} of grid size {size}x{size}")
                     start_time = time.time()
@@ -97,7 +101,9 @@ def grid_annealing_success(opt_arguments: list[str]) -> None:
                         cut_rank_annealing_row_formula(partition, temperatures, False)
                         cut_rank = partition.cut_rank
 
-                        if cut_rank < size:
+                        if not is_even_bipartition(partition):
+                            min_rank_known = False
+                        elif cut_rank < size:
                             print(f"Got rank {cut_rank}, below expected minimum {size}")
                             raise Exception("Unexpected rank")
                         elif cut_rank == size:
@@ -106,8 +112,11 @@ def grid_annealing_success(opt_arguments: list[str]) -> None:
                         sum_rank += cut_rank
 
                     time_total = time.time() - start_time
-                    print(f"Completed in {time_total} sec, {nmb_exp_rank}/{samples} got minimum rank, average rank was {(sum_rank / samples)}")
-                    results[size] = {"success" : nmb_exp_rank, "sumRanks" : sum_rank, "time" : time_total}
+                    if min_rank_known:
+                        print(f"Completed in {time_total} sec, {nmb_exp_rank}/{samples} got minimum rank, average rank was {(sum_rank / samples)}")
+                    else:
+                        print(f"Completed in {time_total} sec, average rank was {(sum_rank / samples)} (minimum rank only known for even bipartitions)")
+                    results[size] = {"success" : nmb_exp_rank if min_rank_known else "-", "sumRanks" : sum_rank, "time" : time_total}
 
                 if file_path_out != None:
                     with open(file_path_out, "w") as outfile:
@@ -120,6 +129,14 @@ def grid_annealing_success(opt_arguments: list[str]) -> None:
 
     except getopt.error as err:
         print(str(err))
+
+def is_even_bipartition(partition : GraphPartition) -> bool:
+    """Whether the partition has two subsets covering all nodes, with sizes differing by at most 1.
+    For these partitions of an NxN grid, the minimum cut-rank is known to be N."""
+    return len(partition.subsets) == 2 \
+        and abs(len(partition.subsets[0]) - len(partition.subsets[1])) <= 1 \
+        and sum(len(s) for s in partition.subsets) == partition.graph.nmb_nodes
+
 
 if __name__=="__main__":
     grid_annealing_success(sys.argv[1:])

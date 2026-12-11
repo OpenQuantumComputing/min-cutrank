@@ -58,6 +58,24 @@ class TestAnnealing(unittest.TestCase):
         self.check_output(grid_annealing_success, "-s 12345 -r 5-6 -n 2 -p 0.3,0.3")
 
 
+    # Tests with 4-partitions
+
+    def test_run_greedy_validate_4part(self):
+        self.check_output_and_result(run_greedy, "-s 12345 -g r20 -p 0.25,0.25,0.25 -m validate")
+
+    def test_run_sparse_annealing_4part(self):
+        self.check_output(run_sparse_annealing, "-s 12345 -r 10-15 -c 2.0 -n 5 -p 0.25,0.25,0.25")
+
+    def test_run_annealing_4part(self):
+        self.check_output_and_results(run_annealing, "-s 12345 -g g5x6 -m gauss,formula -p 0.25,0.25,0.25", ["gauss", "formula"])
+
+    def test_run_compare_grid_annealing_4part(self):
+        self.check_output(compare_grid_annealing, "-s 12345 -r 5-6 -p 0.25,0.25,0.25")
+
+    def test_run_grid_annealing_success_4part(self):
+        self.check_output(grid_annealing_success, "-s 12345 -r 5-6 -n 2 -p 0.25,0.25,0.25")
+
+
     # Supporting methods
 
     def check_output(self, program, arguments: str):

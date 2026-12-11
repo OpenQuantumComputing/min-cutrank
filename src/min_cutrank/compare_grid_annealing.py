@@ -22,7 +22,7 @@ def compare_grid_annealing(opt_arguments: list[str]) -> None:
     """
     Program collecting time measures on the two grid annealing algorithms on NxN grids for a range of N.
 
-    The two algorithms to be compared are using the different swap cut-rank calculation methods, either Gauss-Jordan elimination on the adjacency matrix, or by matrix inspection with calls to 'row_swap_cut_ranks'
+    The two algorithms to be compared are using the different swap cut-rank calculation methods, either Gauss-Jordan elimination on the adjacency matrix, or by matrix inspection with calls to 'one_to_many_swap_cut_ranks'
     The same partition and random initialization is used for both algorithms, so the swap selections made during the annealing algorithm should be the same for the two,
     the only difference is the calculation of the cut-rank.
     The result is stored on an output file if given.

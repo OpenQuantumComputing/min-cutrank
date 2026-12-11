@@ -49,7 +49,7 @@ To apply a swap, call the `apply_swap(node1, node2)` method on the `GraphPartiti
 
 ### Building starting partitions
 
-partition_builder.py has helpers for random starting partitions. `random_partition(graph, portions)` splits a random permutation of the nodes into subsets whose sizes are the given portions of the node count, like `[0.25, 0.25, 0.5]`; if the portions sum to less than 1, the remaining nodes are left out of the partition. `random_bipartition(graph, portion1, portion2=None)` is the two-subset special case.
+partition_builder.py has helpers for random starting partitions. `random_partition(graph, portions)` splits a random permutation of the nodes into subsets whose sizes are the given portions of the node count, like `[0.25, 0.25, 0.5]`; if the portions sum to less than 1, the remaining nodes are left out of the partition. For a bipartition, pass two portions, like `[0.5, 0.5]`.
 
 ## Annealing algorithm
 
@@ -71,15 +71,16 @@ python -m min_cutrank.test_annealing -g g5x6 -m gauss,formula
 
 ### Testing
 
-- unittest_cut_rank.py: Unit tests checking that the swap cut-rank formulas agree with direct Gaussian elimination, for bipartitions, partial partitions (nodes left out) and partitions with three subsets. Run with `python -m unittest min_cutrank.unittest_cut_rank`.
-- unittest_annealing.py: Smoke tests that run each of the programs below with small inputs. Run with `python -m unittest min_cutrank.unittest_annealing`.
+- unittest_cut_rank.py: Unit tests checking that the swap cut-rank formulas agree with direct Gaussian elimination, for bipartitions, partial partitions (nodes left out) and partitions with three and four subsets. Run with `python -m unittest min_cutrank.unittest_cut_rank`.
+- unittest_annealing.py: Regression tests that run each of the programs below with small inputs and fixed random seeds, for bipartitions, 3-partitions and 4-partitions. Each test compares the program's console output, with timings masked, and for the greedy and annealing programs also the final partitions, against reference files in `src/min_cutrank/reference_output`. Run with `python -m unittest min_cutrank.unittest_annealing`.
+  If a change in results is intended, regenerate the reference files by running the tests with the environment variable `UPDATE_REFERENCE_OUTPUT=1`, and review the changes to the files before committing them. To regenerate only some files, select the tests with `-k`, for example `python -m unittest -k 4part min_cutrank.unittest_annealing`.
 - test_cut_rank.py: Test program for verifying the swap cut-rank formulas and for validating the variables in the GraphPartition object.
 - test_annealing.py: Test program for the annealing algorithm.
 
 ### Collecting computational results
 
 - compare_grid_annealing.py: Program collecting time measures on the two grid annealing algorithms on NxN grids for a range of N.
-- grid_annealing_success.py: Program testing how successful the annealing algorithm is on NxN grids for a range of N.
+- grid_annealing_success.py: Program testing how successful the annealing algorithm is on NxN grids for a range of N. A run counts as a success when it reaches the known minimum cut-rank N, which holds for even bipartitions only; for other partitions only the average cut-rank is reported.
 - sparse_annealing.py: Program testing the annealing algorithm on random sparse graphs of N nodes and c/N probability for each edge for given input constant c.
 
 ## Results

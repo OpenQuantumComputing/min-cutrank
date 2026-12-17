@@ -1,0 +1,37 @@
+
+Iteration 1 starting, current rank = 18
+Cut rank method 'Apply swap with validation' executed in <time> sec
+Cut rank method 'Apply swap with validation' executed in <time> sec
+Cut rank method 'Apply swap with validation' executed in <time> sec
+Cut-rank = 15 for 1 swaps
+Cut-rank = 16 for 16 swaps
+Cut-rank = 17 for 71 swaps
+Cut-rank = 18 for 44 swaps
+Applying swap (1, 0)
+
+Iteration 2 starting, current rank = 15
+Cut rank method 'Apply swap with validation' executed in <time> sec
+Cut rank method 'Apply swap with validation' executed in <time> sec
+Cut rank method 'Apply swap with validation' executed in <time> sec
+Cut-rank = 14 for 1 swaps
+Cut-rank = 15 for 23 swaps
+Cut-rank = 16 for 58 swaps
+Cut-rank = 17 for 46 swaps
+Cut-rank = 18 for 4 swaps
+Applying swap (0, 10)
+
+Iteration 3 starting, current rank = 14
+Cut rank method 'Apply swap with validation' executed in <time> sec
+Cut rank method 'Apply swap with validation' executed in <time> sec
+Cut rank method 'Apply swap with validation' executed in <time> sec
+Cut-rank = 14 for 2 swaps
+Cut-rank = 15 for 33 swaps
+Cut-rank = 16 for 65 swaps
+Cut-rank = 17 for 32 swaps
+
+Stopped after 3 iterations
+Final rank is 14
+Final partition:
+Set 1 = [3, 2, 10, 9, 8, 18]
+Set 2 = [12, 19, 13, 11, 15, 1]
+Set 3 = [14, 6, 7, 5, 0, 17, 4, 16]

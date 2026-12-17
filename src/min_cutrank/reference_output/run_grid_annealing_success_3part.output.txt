@@ -1,0 +1,6 @@
+Running 2 grid sizes from 5x5 to 6x6 with 2 samples for each size
+Output file not given, only writing to console
+Starting running 2 of grid size 5x5
+Completed in <time> sec, average rank was 7.0 (minimum rank only known for even bipartitions)
+Starting running 2 of grid size 6x6
+Completed in <time> sec, average rank was 9.5 (minimum rank only known for even bipartitions)

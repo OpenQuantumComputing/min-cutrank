@@ -1,0 +1,75 @@
+
+Iteration 1 starting, current rank = 26
+Cut rank method 'Apply swap with validation' executed in <time> sec
+Cut rank method 'Apply swap with validation' executed in <time> sec
+Cut rank method 'Apply swap with validation' executed in <time> sec
+Cut rank method 'Apply swap with validation' executed in <time> sec
+Cut rank method 'Apply swap with validation' executed in <time> sec
+Cut rank method 'Apply swap with validation' executed in <time> sec
+Cut-rank = 22 for 1 swaps
+Cut-rank = 23 for 8 swaps
+Cut-rank = 24 for 24 swaps
+Cut-rank = 25 for 36 swaps
+Cut-rank = 26 for 36 swaps
+Cut-rank = 27 for 30 swaps
+Cut-rank = 28 for 10 swaps
+Cut-rank = 29 for 5 swaps
+Applying swap (11, 14)
+
+Iteration 2 starting, current rank = 22
+Cut rank method 'Apply swap with validation' executed in <time> sec
+Cut rank method 'Apply swap with validation' executed in <time> sec
+Cut rank method 'Apply swap with validation' executed in <time> sec
+Cut rank method 'Apply swap with validation' executed in <time> sec
+Cut rank method 'Apply swap with validation' executed in <time> sec
+Cut rank method 'Apply swap with validation' executed in <time> sec
+Cut-rank = 20 for 2 swaps
+Cut-rank = 21 for 11 swaps
+Cut-rank = 22 for 26 swaps
+Cut-rank = 23 for 45 swaps
+Cut-rank = 24 for 33 swaps
+Cut-rank = 25 for 19 swaps
+Cut-rank = 26 for 11 swaps
+Cut-rank = 27 for 3 swaps
+Applying swap (8, 15)
+
+Iteration 3 starting, current rank = 20
+Cut rank method 'Apply swap with validation' executed in <time> sec
+Cut rank method 'Apply swap with validation' executed in <time> sec
+Cut rank method 'Apply swap with validation' executed in <time> sec
+Cut rank method 'Apply swap with validation' executed in <time> sec
+Cut rank method 'Apply swap with validation' executed in <time> sec
+Cut rank method 'Apply swap with validation' executed in <time> sec
+Cut-rank = 18 for 1 swaps
+Cut-rank = 19 for 4 swaps
+Cut-rank = 20 for 14 swaps
+Cut-rank = 21 for 21 swaps
+Cut-rank = 22 for 35 swaps
+Cut-rank = 23 for 40 swaps
+Cut-rank = 24 for 23 swaps
+Cut-rank = 25 for 8 swaps
+Cut-rank = 26 for 4 swaps
+Applying swap (3, 5)
+
+Iteration 4 starting, current rank = 18
+Cut rank method 'Apply swap with validation' executed in <time> sec
+Cut rank method 'Apply swap with validation' executed in <time> sec
+Cut rank method 'Apply swap with validation' executed in <time> sec
+Cut rank method 'Apply swap with validation' executed in <time> sec
+Cut rank method 'Apply swap with validation' executed in <time> sec
+Cut rank method 'Apply swap with validation' executed in <time> sec
+Cut-rank = 18 for 2 swaps
+Cut-rank = 19 for 9 swaps
+Cut-rank = 20 for 31 swaps
+Cut-rank = 21 for 46 swaps
+Cut-rank = 22 for 41 swaps
+Cut-rank = 23 for 13 swaps
+Cut-rank = 24 for 8 swaps
+
+Stopped after 4 iterations
+Final rank is 18
+Final partition:
+Set 1 = [5, 2, 1, 9, 15]
+Set 2 = [18, 12, 19, 13, 14]
+Set 3 = [8, 0, 11, 6, 7]
+Set 4 = [3, 10, 17, 4, 16]

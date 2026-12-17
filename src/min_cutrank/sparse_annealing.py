@@ -3,13 +3,13 @@ import sys
 import getopt
 import random
 import time
-from test_tools import parse_int, parse_float, temperatures_from_description
-from partition_builder import random_partition, random_graph
-from cut_rank_annealing import cut_rank_annealing_row_formula
+from min_cutrank.graph import Graph
+from min_cutrank.test_tools import parse_int, parse_float, parse_int_opt, temperatures_from_description, parse_portions
+from min_cutrank.partition_builder import random_partition
+from min_cutrank.cut_rank_annealing import cut_rank_annealing_row_formula
 
 
-if __name__=="__main__":
-
+def run_sparse_annealing(opt_arguments: list[str]) -> None:
     """
     Program testing the annealing algorithgm on random sparse graphs of N nodes and c/N probability for each edge for given input constant c
 
@@ -25,24 +25,24 @@ if __name__=="__main__":
     -r Range    The range of N, the number of nodes in the graphs to be tested
     -c C-factor N times the probability for the appearance of each edge in the complete N-graph
     -n Samples  The number of graphs to run the algorithm on for each N.
-    -p P        The size of the first partition set as a portion of the number of all nodes. Default is 0.5.
+    -p P1,P2,.. The sizes of the partition sets as portions of the number of all nodes, see 'parse_portions'.
+                If the portions sum to less than 1, a last set gets the rest, e.g. '0.1,0.6' gives a tripartition
+                with portions 0.1, 0.6 and 0.3. Default is 0.5, i.e. an even bipartition.
     -t Temp     The temperature setup. See 'temperatures_from_description'. Default is '1e0.1s10', i.e. 10 temperatures on a linear range from 1.0 to 0.1
     -o Outfile  The path to the output file. If absent, not output is written to file.
     """
-
-    opt_arguments = sys.argv[1:]
 
     seed = None
 
     range_limits = []
     edge_probability_factor = -1.0
-    set_portion = 0.5
+    set_portions = [0.5, 0.5]
     temperatures = np.linspace(1.0, 0.1, 10)
     samples = -1
     file_path_out = None
 
     options = "s:r:c:n:p:t:o:"
-    long_options = ["seed=", "range=", "edge_probability_denominator=", "samples=", "partition_portion=", "temperatures=", "output_file="]
+    long_options = ["seed=", "range=", "edge_probability_denominator=", "samples=", "partition_portions=", "temperatures=", "output_file="]
 
     try:
         arguments, values = getopt.getopt(opt_arguments, options, long_options)
@@ -50,15 +50,15 @@ if __name__=="__main__":
         for argument, value in arguments:
 
             if argument in ("-s", "--seed"):
-                seed = parse_int(value, None)
+                seed = parse_int_opt(value)
             elif argument in ("-r", "--range"):
                 range_limits = [int(s) for s in value.split("-")]
             elif argument in ("-c", "--edge_probability_denominator"):
                 edge_probability_factor = parse_float(value, -1.0)
             elif argument in ("-n", "--samples"):
-                samples = parse_int(value, None)
-            elif argument in ("-p", "--partition_portion"):
-                set_portion = parse_float(value, 0.5)
+                samples = parse_int(value, -1)
+            elif argument in ("-p", "--partition_portions"):
+                set_portions = parse_portions(value)
             elif argument in ("-t", "--temperatures"):
                 temperatures = temperatures_from_description(value)
             elif argument in ("-o", "--output_file"):
@@ -103,8 +103,8 @@ if __name__=="__main__":
                     start_time = time.time()
 
                     for _ in range(samples):
-                        adj_mat = random_graph(size, edge_prob)
-                        partition = random_partition(adj_mat, set_portion)
+                        adj_mat = Graph.random_graph(size, edge_prob)
+                        partition = random_partition(adj_mat, set_portions)
                         cut_rank_annealing_row_formula(partition, temperatures, False)
                         cut_rank = partition.cut_rank
 
@@ -125,3 +125,6 @@ if __name__=="__main__":
 
     except getopt.error as err:
         print(str(err))
+
+if __name__=="__main__":
+    run_sparse_annealing(sys.argv[1:])

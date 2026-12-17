@@ -1,0 +1,14 @@
+Running 6 graph sizes from 10 to 15 with 5 samples for each size
+Output file not given, only writing to console
+Starting running 5 of graph size 10 and edge probability 0.2
+Completed in <time> sec, average rank was 1.2
+Starting running 5 of graph size 11 and edge probability 0.18181818181818182
+Completed in <time> sec, average rank was 1.4
+Starting running 5 of graph size 12 and edge probability 0.16666666666666666
+Completed in <time> sec, average rank was 1.4
+Starting running 5 of graph size 13 and edge probability 0.15384615384615385
+Completed in <time> sec, average rank was 1.2
+Starting running 5 of graph size 14 and edge probability 0.14285714285714285
+Completed in <time> sec, average rank was 1.0
+Starting running 5 of graph size 15 and edge probability 0.13333333333333333
+Completed in <time> sec, average rank was 1.8

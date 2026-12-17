@@ -1,0 +1,10 @@
+Running 2 grid sizes from 5x5 to 6x6 for algorithm comparisons
+Output file not given, only writing to console
+Running annealing algorithm on grid with size 5x5 by matrix investigations
+Completed in <time> sec
+Running annealing algorithm on grid with size 5x5 by direct rank calculation
+Completed in <time> sec
+Running annealing algorithm on grid with size 6x6 by matrix investigations
+Completed in <time> sec
+Running annealing algorithm on grid with size 6x6 by direct rank calculation
+Completed in <time> sec

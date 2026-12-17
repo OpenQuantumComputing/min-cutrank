@@ -1,0 +1,26 @@
+Testing annealing method 'Gauss-Jordan elimination cut-rank calculation'
+Starting with cut-rank 13
+Cut-rank is 6 after sweep with temperature 1.0
+Cut-rank is 7 after sweep with temperature 0.9
+Cut-rank is 6 after sweep with temperature 0.8
+Cut-rank is 6 after sweep with temperature 0.7
+Cut-rank is 5 after sweep with temperature 0.6
+Cut-rank is 5 after sweep with temperature 0.5
+Cut-rank is 5 after sweep with temperature 0.3999999999999999
+Cut-rank is 5 after sweep with temperature 0.29999999999999993
+Cut-rank is 5 after sweep with temperature 0.19999999999999996
+Cut-rank is 5 after sweep with temperature 0.1
+Annealing method 'Gauss-Jordan elimination cut-rank calculation' completed at cut-rank 5 in <time> sec
+Testing annealing method 'Formula for all cut-ranks on row'
+Starting with cut-rank 13
+Cut-rank is 6 after sweep with temperature 1.0
+Cut-rank is 7 after sweep with temperature 0.9
+Cut-rank is 6 after sweep with temperature 0.8
+Cut-rank is 6 after sweep with temperature 0.7
+Cut-rank is 5 after sweep with temperature 0.6
+Cut-rank is 5 after sweep with temperature 0.5
+Cut-rank is 5 after sweep with temperature 0.3999999999999999
+Cut-rank is 5 after sweep with temperature 0.29999999999999993
+Cut-rank is 5 after sweep with temperature 0.19999999999999996
+Cut-rank is 5 after sweep with temperature 0.1
+Annealing method 'Formula for all cut-ranks on row' completed at cut-rank 5 in <time> sec
